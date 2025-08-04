@@ -1,7 +1,8 @@
 
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk
+gi.require_version('WebKit2', '4.0')
+from gi.repository import Gtk, Gdk, WebKit2
 import feedparser
 from bs4 import BeautifulSoup
 import google.generativeai as genai
@@ -23,6 +24,13 @@ class RSSReader(Gtk.Window):
         self.load_feeds()
 
     def create_ui(self):
+        self.grid.set_column_spacing(10)
+        self.grid.set_row_spacing(10)
+        self.grid.set_margin_top(10)
+        self.grid.set_margin_bottom(10)
+        self.grid.set_margin_start(10)
+        self.grid.set_margin_end(10)
+
         # Paned for feeds, articles, and content
         self.main_paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
         self.grid.attach(self.main_paned, 0, 1, 4, 1)
@@ -53,45 +61,72 @@ class RSSReader(Gtk.Window):
         self.content_scrolled_window.set_vexpand(True)
         self.grid.attach(self.content_scrolled_window, 4, 1, 1, 1)
 
-        self.content_view = Gtk.TextView()
-        self.content_view.set_editable(False)
-        self.content_view.set_wrap_mode(Gtk.WrapMode.WORD)
+        self.content_view = WebKit2.WebView()
         self.content_scrolled_window.add(self.content_view)
 
         # Controls
+        feed_management_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.grid.attach(feed_management_box, 0, 0, 4, 1)
+
         self.url_entry = Gtk.Entry()
         self.url_entry.set_placeholder_text("Enter RSS feed URL")
-        self.grid.attach(self.url_entry, 0, 0, 1, 1)
+        feed_management_box.pack_start(self.url_entry, True, True, 0)
 
         self.add_button = Gtk.Button(label="Add")
         self.add_button.connect("clicked", self.add_feed)
-        self.grid.attach(self.add_button, 1, 0, 1, 1)
+        feed_management_box.pack_start(self.add_button, False, False, 0)
 
         self.remove_button = Gtk.Button(label="Remove")
         self.remove_button.connect("clicked", self.remove_feed)
-        self.grid.attach(self.remove_button, 2, 0, 1, 1)
+        feed_management_box.pack_start(self.remove_button, False, False, 0)
 
         self.import_button = Gtk.Button(label="Import OPML")
         self.import_button.connect("clicked", self.import_opml)
-        self.grid.attach(self.import_button, 3, 0, 1, 1)
+        feed_management_box.pack_start(self.import_button, False, False, 0)
+
+        content_actions_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.grid.attach(content_actions_box, 0, 2, 4, 1)
 
         self.all_feeds_button = Gtk.Button(label="All Feeds")
         self.all_feeds_button.connect("clicked", self.load_all_feeds)
-        self.grid.attach(self.all_feeds_button, 0, 3, 1, 1)
+        content_actions_box.pack_start(self.all_feeds_button, False, False, 0)
 
         self.group_button = Gtk.Button(label="Group Stories")
         self.group_button.connect("clicked", self.group_stories)
-        self.grid.attach(self.group_button, 1, 3, 1, 1)
+        content_actions_box.pack_start(self.group_button, False, False, 0)
 
         self.ai_service_combo = Gtk.ComboBoxText()
         self.ai_service_combo.append_text("Gemini")
         self.ai_service_combo.append_text("Ollama")
         self.ai_service_combo.set_active(0)
-        self.grid.attach(self.ai_service_combo, 0, 2, 1, 1)
+        self.ai_service_combo.connect("changed", self.on_ai_service_changed)
+        content_actions_box.pack_start(self.ai_service_combo, False, False, 0)
+
+        self.gemini_model_combo = Gtk.ComboBoxText()
+        content_actions_box.pack_start(self.gemini_model_combo, False, False, 0)
 
         self.summarize_button = Gtk.Button(label="Summarize")
         self.summarize_button.connect("clicked", self.summarize_text)
-        self.grid.attach(self.summarize_button, 1, 2, 1, 1)
+        content_actions_box.pack_start(self.summarize_button, False, False, 0)
+
+        self.populate_gemini_models()
+
+    def populate_gemini_models(self):
+        try:
+            genai.configure(api_key=config.GEMINI_API_KEY)
+            for model in genai.list_models():
+                if 'generateContent' in model.supported_generation_methods:
+                    self.gemini_model_combo.append_text(model.name)
+            self.gemini_model_combo.set_active(0)
+        except Exception as e:
+            print(f"Error listing Gemini models: {e}")
+
+    def on_ai_service_changed(self, combo):
+        text = combo.get_active_text()
+        if text == "Gemini":
+            self.gemini_model_combo.show()
+        else:
+            self.gemini_model_combo.hide()
 
     def load_feeds(self):
         try:
@@ -184,15 +219,23 @@ class RSSReader(Gtk.Window):
         else:
             content = entry.summary
 
-        soup = BeautifulSoup(content, 'html.parser')
-        text = soup.get_text()
-
-        buffer = self.content_view.get_buffer()
-        buffer.set_text(text)
+        self.content_view.load_html(content, None)
 
     def summarize_text(self, widget):
-        buffer = self.content_view.get_buffer()
-        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False)
+        # This is a placeholder for the get_text method
+        # Since WebView does not have a get_text method, we need to get the text from the entry
+        # This is not ideal, but it's the only way to get the text
+        selected_row = self.articles_list.get_selected_row()
+        if not selected_row:
+            return
+        entry = selected_row.entry
+        if hasattr(entry, 'content'):
+            content = entry.content[0].value
+        else:
+            content = entry.summary
+
+        soup = BeautifulSoup(content, 'html.parser')
+        text = soup.get_text()
 
         with open('summarize_prompt.txt', 'r') as file:
             prompt = file.read()
@@ -202,7 +245,7 @@ class RSSReader(Gtk.Window):
         if service == "Gemini":
             try:
                 genai.configure(api_key=config.GEMINI_API_KEY)
-                model = genai.GenerativeModel('gemini-1.5-flash-preview-0514')
+                model = genai.GenerativeModel(self.gemini_model_combo.get_active_text())
                 response = model.generate_content(f"{prompt} --- Summarize the following text: {text}")
                 summary = response.text
             except Exception as e:
@@ -221,8 +264,7 @@ class RSSReader(Gtk.Window):
 
         md = MarkdownIt()
         html = md.render(summary)
-        buffer.set_text("")
-        buffer.insert_markup(buffer.get_start_iter(), html, -1)
+        self.content_view.load_html(html, None)
 
     def load_all_feeds(self, widget):
         for child in self.articles_list.get_children():
@@ -252,7 +294,7 @@ class RSSReader(Gtk.Window):
         if service == "Gemini":
             try:
                 genai.configure(api_key=config.GEMINI_API_KEY)
-                model = genai.GenerativeModel('gemini-1.5-flash-preview-0514')
+                model = genai.GenerativeModel(self.gemini_model_combo.get_active_text())
                 response = model.generate_content(f"{prompt} --- Group the following articles: {json.dumps(articles)}")
                 grouped_text = response.text
             except Exception as e:
@@ -271,9 +313,7 @@ class RSSReader(Gtk.Window):
 
         md = MarkdownIt()
         html = md.render(grouped_text)
-        buffer = self.content_view.get_buffer()
-        buffer.set_text("")
-        buffer.insert_markup(buffer.get_start_iter(), html, -1)
+        self.content_view.load_html(html, None)
 
 if __name__ == "__main__":
     win = RSSReader()

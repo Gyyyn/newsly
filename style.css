@@ -1,0 +1,110 @@
+.read-article { color: grey; }
+.title-label { font-weight: bold; }
+.preview-label { font-size: small; }
+.floating-toolbar {
+    background-color: rgba(255, 255, 255, 0.9); /* White with some transparency */
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    padding: 10px;
+}
+.info-bar {
+    background-color: @theme_accent_color;
+    padding: 10px;
+    border-radius: 5px;
+}
+.info-bar.info {
+    background-color: #2196F3; /* Blue for info */
+}
+.article-item {
+    padding: 1rem;
+}
+.feed-item {
+    padding: 1rem;
+    font-style: oblique;
+}
+
+/* New classes added to main.py */
+.feeds-revealer {
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent black background */
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+}
+
+.feeds-panel-box {
+    background-color: @theme_bg_color;
+    border-right: 1px solid @theme_border_color;
+}
+
+.feeds-revealer {
+    background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent black background */
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+}
+
+.feeds-panel-box {
+    background-color: @theme_bg_color;
+    border-right: 1px solid @theme_border_color;
+}
+
+.rss-reader-window {}
+.main-box {}
+.main-header {}
+.article-placeholder-label {}
+.summary-placeholder-label {}
+.feeds-list {}
+.feeds-scrolled-window {}
+.articles-list {}
+.articles-scrolled-window {}
+.article-list-toolbar {}
+.group-articles-button {}
+.articles-overlay {}
+.article-web-view {}
+.article-scrolled-window {}
+.article-overlay {}
+.article-content-container {}
+.short-article-revealer {}
+.short-article-box {}
+.short-article-label {}
+.fetch-full-text-button {}
+.close-infobar-button {}
+.summary-web-view {}
+.summary-overlay {}
+.reading-pane-notebook {}
+.web-view-tab {}
+.content-toolbar {}
+.open-browser-button {}
+.summarize-button {}
+.regenerate-summary-button {}
+.settings-menu-button {}
+.main-overlay {}
+.settings-revealer {}
+.settings-box {
+    background-color: @theme_bg_color;
+    border-left: 1px solid @theme_border_color;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.2);
+    padding: 10px;
+}
+.settings-section-label {
+    font-weight: bold;
+    margin-top: 10px;
+    margin-bottom: 5px;
+}
+.ai-service-combo {}
+.gemini-model-label {}
+.gemini-model-combo {}
+.ollama-model-label {}
+.ollama-model-combo {}
+.articles-content-leaflet {}
+.toggle-feeds-button {}
+.add-menu-button {}
+.add-remove-popover {}
+.add-remove-popover-box {}
+.add-button {}
+.remove-button {}
+.import-button {}
+.all-feeds-button {}
+.refresh-feeds-button {}
+.article-list-row {}
+.article-list-box {}
+.article-tab-label {}
+.summary-tab-label {}
+.web-view-tab-label {}
+.article-placeholder-tab-label {}

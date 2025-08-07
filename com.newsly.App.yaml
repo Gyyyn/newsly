@@ -1,0 +1,32 @@
+app-id: com.newsly.App
+runtime: org.gnome.Platform
+runtime-version: '45'
+sdk: org.gnome.Sdk
+command: python3 main.py
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --share=network
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: python3-modules
+    buildsystem: simple
+    build-commands:
+      - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}" --prefix=/app/python `grep -vE '^#' requirements.txt | tr '\n' ' '`
+    sources:
+      - type: file
+        path: requirements.txt
+  - name: newsly
+    buildsystem: simple
+    build-commands:
+      - install -D main.py /app/main.py
+      - install -D config.py /app/config.py
+      - install -D group_prompt.txt /app/group_prompt.txt
+      - install -D summarize_prompt.txt /app/summarize_prompt.txt
+      - install -D preferences.json /app/preferences.json
+      - install -D style.css /app/style.css
+    sources:
+      - type: dir
+        url: .
